@@ -1,0 +1,880 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Турбюро Александра — экспедиция по архиву</title>
+<style>
+/* ---- fonts (local, cyrillic + latin) ---- */
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/manrope-400-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/manrope-600-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/manrope-800-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:400;font-display:swap;src:url('assets/fonts/manrope-400-latin.woff2') format('woff2')}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:600;font-display:swap;src:url('assets/fonts/manrope-600-latin.woff2') format('woff2')}
+@font-face{font-family:'Manrope';font-style:normal;font-weight:800;font-display:swap;src:url('assets/fonts/manrope-800-latin.woff2') format('woff2')}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/unbounded-500-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url('assets/fonts/unbounded-700-cyrillic.woff2') format('woff2');unicode-range:U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:500;font-display:swap;src:url('assets/fonts/unbounded-500-latin.woff2') format('woff2')}
+@font-face{font-family:'Unbounded';font-style:normal;font-weight:700;font-display:swap;src:url('assets/fonts/unbounded-700-latin.woff2') format('woff2')}
+
+/* ---- tokens ---- */
+:root{
+  --bg: oklch(22% 0.035 195);          /* глубокая ночная тиль */
+  --bg-2: oklch(28% 0.04 195);
+  --ink: oklch(93% 0.012 90);          /* тёплый off-white */
+  --ink-dim: oklch(72% 0.02 200);
+  --accent: oklch(78% 0.13 80);        /* песок дюн */
+  --accent-ink: oklch(26% 0.05 80);
+  --good: oklch(75% 0.14 155);
+  --bad: oklch(70% 0.17 30);
+  --card: oklch(30% 0.035 200);
+  --line: oklch(45% 0.02 200);
+  --r: 16px;
+  --shadow: 0 10px 40px rgb(0 0 0 / .45);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  min-height:100dvh;
+  background:
+    radial-gradient(1200px 600px at 85% -10%, oklch(35% 0.06 195 / .5), transparent 60%),
+    radial-gradient(900px 500px at -10% 110%, oklch(33% 0.05 80 / .28), transparent 55%),
+    var(--bg);
+  color:var(--ink);
+  font-family:'Manrope',system-ui,sans-serif;
+  font-size:17px;
+  line-height:1.6;
+  display:flex;flex-direction:column;align-items:center;
+  padding:0 16px 80px;
+}
+h1,h2,h3{font-family:'Unbounded','Manrope',sans-serif;line-height:1.25}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:6px}
+
+/* ---- top chrome: маршрут ---- */
+header{width:100%;max-width:860px;padding:28px 0 20px;display:flex;gap:16px;align-items:center;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:34px;height:34px;flex:none}
+.brand .t{font-family:'Unbounded';font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.brand .s{font-size:12.5px;color:var(--ink-dim)}
+.route{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.stop{width:12px;height:12px;border-radius:50%;background:var(--line);transition:background .25s ease,transform .25s ease}
+.stop.done{background:var(--accent)}
+.stop.now{background:var(--accent);transform:scale(1.35)}
+.score{font-size:13px;color:var(--ink-dim);white-space:nowrap}
+.score b{color:var(--accent);font-weight:800}
+
+main{width:100%;max-width:860px;display:flex;flex-direction:column;gap:32px}
+.screen{display:none;animation:enter .35s ease-out}
+.screen.active{display:block}
+@keyframes enter{from{opacity:0;transform:scale(.97) translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){
+  .screen{animation:none}
+  *{transition-duration:.01ms !important;animation-duration:.01ms !important}
+}
+
+.stage{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--r);
+  box-shadow:var(--shadow);
+  padding:clamp(20px,4vw,40px);
+}
+.stage .kicker{display:flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+.stage .kicker::before{content:"";width:26px;height:2px;background:var(--accent)}
+.stage h2{font-size:clamp(21px,3.6vw,30px);font-weight:700;margin-bottom:12px}
+.stage p.lead{color:var(--ink-dim);max-width:62ch;margin-bottom:22px}
+.stage p.lead b, .stage p.lead em{color:var(--ink)}
+
+.btn{
+  display:inline-flex;align-items:center;gap:10px;
+  background:var(--accent);color:var(--accent-ink);
+  font-weight:800;font-size:16px;
+  padding:14px 26px;border-radius:12px;
+  transition:transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  box-shadow:0 4px 0 oklch(58% 0.1 80);
+}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.06)}
+.btn:active{transform:translateY(1px);box-shadow:0 1px 0 oklch(58% 0.1 80)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn svg{width:18px;height:18px}
+
+.result{
+  margin-top:22px;padding:16px 20px;border-radius:12px;
+  background:oklch(28% 0.1 155 / .35);border:1px solid var(--good);
+  display:none;align-items:flex-start;gap:12px;font-size:15.5px
+}
+.result.show{display:flex;animation:enter .25s ease-out}
+.result svg{width:22px;height:22px;flex:none;color:var(--good);margin-top:2px}
+.result.bad{background:oklch(30% 0.12 30 / .35);border-color:var(--bad)}
+.result.bad svg{color:var(--bad)}
+.tf-media{width:100%;max-height:340px;object-fit:cover;border-radius:12px;margin-top:14px;display:block}
+.tf-cap{display:block;font-size:13px;color:var(--ink-dim);margin-top:10px}
+
+img.photo{width:100%;height:auto;border-radius:12px;display:block}
+
+/* ---- cover ---- */
+.ticket{
+  position:relative;
+  border:1px dashed var(--accent);
+  border-radius:var(--r);
+  padding:clamp(24px,5vw,48px);
+  background:oklch(30% 0.035 200 / .8);
+}
+.ticket .row{display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.ticket h1{font-size:clamp(26px,5.5vw,44px);font-weight:700}
+.ticket .stamp{
+  font-family:'Unbounded';font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent-ink);background:var(--accent);padding:8px 14px;border-radius:8px;transform:rotate(-4deg)
+}
+.ticket dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px 28px;margin:22px 0 28px}
+.ticket dt{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+.ticket dd{font-size:19px;font-weight:800;margin-top:2px}
+.ticket .fine{font-size:13.5px;color:var(--ink-dim);margin-top:20px}
+
+/* ---- puzzle ---- */
+.puzzle-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.puzzle-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:6px;
+  max-width:430px;margin:0 auto;width:100%;
+  aspect-ratio:1/1;touch-action:manipulation;
+}
+.tile{
+  border-radius:8px;overflow:hidden;position:relative;border:1px solid var(--line);
+  transition:transform .15s ease,outline-color .15s ease;background:oklch(90% 0.01 95);
+}
+.tile:nth-child(even){background:oklch(92% 0.01 95)}
+.tile img{position:absolute;width:300%;height:300%;object-fit:cover}
+.tile.sel{outline:3px solid var(--accent);z-index:2;transform:scale(1.03)}
+.tile button{position:absolute;inset:0;background:transparent;border-radius:8px}
+.tile canvas{width:100%;height:100%;display:block}
+.hint{font-size:13.5px;color:var(--ink-dim);text-align:center}
+
+/* ---- choices ---- */
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.choice{
+  text-align:left;background:var(--bg-2);border:1px solid var(--line);border-radius:14px;
+  padding:14px;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease
+}
+.choice:hover{transform:translateY(-3px);border-color:var(--accent);box-shadow:var(--shadow)}
+.choice img{width:100%;height:200px;object-fit:cover;border-radius:8px;margin-bottom:10px}
+.choice .cap{font-weight:800;font-size:15px}
+.choice .sub{font-size:13px;color:var(--ink-dim)}
+.choice.correct{border-color:var(--good);box-shadow:0 0 0 2px var(--good)}
+.choice.wrong{border-color:var(--bad);box-shadow:0 0 0 2px var(--bad);animation:shake .3s ease}
+@keyframes shake{25%{transform:translateX(-4px)}50%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+
+.tf{display:flex;gap:14px;flex-wrap:wrap}
+.tf .btn{flex:1;min-width:150px;justify-content:center}
+.tf .btn.no{background:var(--bad);color:oklch(20% 0.03 30);box-shadow:0 4px 0 oklch(45% 0.12 30)}
+.statement{
+  font-size:clamp(18px,2.6vw,22px);font-weight:800;max-width:56ch;margin-bottom:20px;
+  padding:18px 22px;background:var(--bg-2);border:1px solid var(--line);border-radius:12px
+}
+.q-progress{display:flex;gap:5px;margin-bottom:18px}
+.q-progress span{height:5px;flex:1;border-radius:3px;background:var(--line);transition:background .2s ease}
+.q-progress span.on{background:var(--accent)}
+
+/* ---- умное лицо ---- */
+.smart{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+@media (max-width:640px){.smart{grid-template-columns:1fr}}
+.face{position:relative;border-radius:12px;overflow:hidden}
+.face img{width:100%;display:block}
+.meter{margin-top:12px;height:12px;background:var(--bg-2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--good));transition:width .4s ease}
+.opts{display:grid;gap:10px}
+.opt{
+  text-align:left;background:var(--bg-2);border:1px solid var(--line);border-radius:10px;
+  padding:12px 16px;font-weight:600;font-size:15.5px;transition:border-color .15s ease,transform .12s ease
+}
+.opt:hover{border-color:var(--accent);transform:translateX(3px)}
+.opt.hit{border-color:var(--bad);animation:shake .3s ease}
+.opt.done{border-color:var(--good)}
+.q-tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:6px}
+
+/* ---- накорми ---- */
+.kitchen{display:grid;gap:18px}
+.pantry{display:flex;flex-wrap:wrap;gap:10px}
+.chip{
+  background:var(--bg-2);border:1px solid var(--line);border-radius:999px;
+  padding:10px 18px;font-weight:600;font-size:14.5px;transition:all .15s ease
+}
+.chip:hover{border-color:var(--accent);transform:translateY(-2px)}
+.chip.ok{background:var(--good);color:oklch(22% 0.05 155);border-color:var(--good);pointer-events:none}
+.chip.bad{background:var(--bad);color:oklch(22% 0.05 30);border-color:var(--bad);animation:shake .3s ease}
+.plate{
+  border:2px dashed var(--line);border-radius:14px;padding:16px 20px;min-height:86px;
+  display:flex;flex-wrap:wrap;gap:10px;align-items:center;transition:border-color .2s ease,background .2s ease
+}
+.plate.full{border-color:var(--good);background:oklch(28% 0.1 155 / .3)}
+.plate .item{background:var(--good);color:oklch(22% 0.05 155);padding:8px 16px;border-radius:999px;font-size:14px;font-weight:700;animation:enter .2s ease}
+.plate .empty-note{color:var(--ink-dim);font-size:14px}
+.timer{height:8px;background:var(--bg-2);border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.timer i{display:block;height:100%;width:100%;background:var(--accent);transition:width 1s linear}
+.angry{
+  position:fixed;inset:0;z-index:30;display:none;place-items:center;background:rgb(10 15 14 / .82);
+}
+.angry.show{display:grid}
+.angry figure{max-width:min(420px,90vw);text-align:center;animation:enter .2s ease}
+.angry img{width:100%;max-height:68vh;object-fit:cover;border-radius:14px;box-shadow:var(--shadow)}
+.angry figcaption{margin-top:14px;font-family:'Unbounded';font-size:15px;font-weight:700;color:var(--bad)}
+
+/* ---- снег ---- */
+.dig{position:relative;max-width:560px;margin:0 auto;width:100%}
+.car-scene{
+  position:relative;background:oklch(38% 0.03 210);border:1px solid var(--line);border-radius:14px;
+  height:230px;display:flex;align-items:flex-end;justify-content:center;overflow:hidden
+}
+.car-scene svg{width:220px;height:auto;margin-bottom:18px}
+.snow{position:absolute;inset:0;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:1fr;gap:0}
+.flake{
+  background:oklch(94% 0.008 95);border:1px solid oklch(85% 0.015 95);
+  display:flex;align-items:center;justify-content:center;
+  transition:opacity .18s ease,transform .18s ease
+}
+.flake svg{width:22px;height:22px;color:oklch(75% 0.02 200);opacity:.7;pointer-events:none}
+.flake:hover{background:oklch(90% 0.02 95)}
+.flake.gone{opacity:0;transform:scale(.5);pointer-events:none}
+.dig-meter{margin-top:14px;height:12px;background:var(--bg-2);border-radius:6px;border:1px solid var(--line);overflow:hidden}
+.dig-meter i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s ease}
+
+/* ---- финал ---- */
+.finale{position:relative;border-radius:var(--r);overflow:hidden;min-height:520px;display:flex;align-items:flex-end}
+.finale img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:brightness(.55)}
+.finale .panel{position:relative;z-index:2;width:100%;padding:clamp(24px,4vw,44px);background:linear-gradient(transparent,rgb(8 12 11 / .9) 35%)}
+.finale h2{font-size:clamp(24px,4.5vw,38px)}
+.count{display:flex;gap:14px;flex-wrap:wrap;margin:22px 0}
+.count .cell{background:oklch(26% 0.04 195 / .85);border:1px solid var(--accent);border-radius:10px;padding:12px 16px;text-align:center;min-width:76px}
+.count .n{font-family:'Unbounded';font-size:26px;font-weight:700;color:var(--accent)}
+.count .l{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-dim)}
+.badges{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 26px}
+.badge{display:flex;align-items:center;gap:8px;background:oklch(30% 0.035 200 / .85);border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-size:13.5px;font-weight:600}
+.badge svg{width:15px;height:15px;color:var(--good);flex:none}
+.final-note{max-width:58ch;color:var(--ink)}
+.final-note .sig{display:block;margin-top:14px;font-family:'Unbounded';font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.bonus h2.letter{font-size:clamp(24px,4.6vw,40px);max-width:24ch}
+
+footer{width:100%;max-width:860px;margin-top:40px;font-size:12.5px;color:var(--ink-dim);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 24 24" fill="none" stroke="oklch(78% 0.13 80)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7Z"/><circle cx="12" cy="9" r="2.6"/></svg>
+    <div>
+      <div class="t">Турбюро Александра</div>
+      <div class="s">экспедиция №001 · только своим</div>
+    </div>
+  </div>
+  <div class="route" id="route" aria-label="Прогресс маршрута"></div>
+  <div class="score">Багаж очков: <b id="score">0</b></div>
+</header>
+
+<main id="main">
+
+  <!-- COVER -->
+  <section class="screen active" data-stop="0">
+    <div class="ticket">
+      <div class="row">
+        <h1>Экспедиция по архиву</h1>
+        <span class="stamp">впервые гид — он</span>
+      </div>
+      <p class="lead">Пассажир обнаружен в домашнем режиме, на столе №4, без алкоголя и без права организовывать движ самостоятельно. Сегодня маршрут составлен <em>не Яночкой</em> — впервые в истории бюро.</p>
+      <dl>
+        <div><dt>Пассажир</dt><dd>Яночка</dd></div>
+        <div><dt>Маршрут</dt><dd>ваш собственный архив</dd></div>
+        <div><dt>Остановок</dt><dd>6 + финальная</dd></div>
+        <div><dt>Питание</dt><dd>строго стол №4</dd></div>
+      </dl>
+      <button class="btn" id="startBtn">
+        Начать экспедицию
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <p class="fine">Багаж не регистрируется. Обидки на фотографа с собой не провозятся — они ждут на второй остановке.</p>
+    </div>
+  </section>
+
+  <!-- LEVEL 1: PUZZLE -->
+  <section class="screen" data-stop="1">
+    <div class="stage">
+      <div class="kicker">Остановка 1 · сбор Яночки</div>
+      <h2>Собери Яночку</h2>
+      <p class="lead">Однажды один человек позаимствовал чужой телефон и нафоткал <b>своё лицо по частям</b>. Настоящий гид должен уметь собирать Яночку обратно. Кликай две клетки, чтобы поменять их местами, и восстанови лицо.</p>
+      <div class="puzzle-wrap">
+        <div class="puzzle-grid" id="puzzleGrid" aria-label="Пазл: собери лицо"></div>
+        <p class="hint">Подсказка бюро: сначала брови, потом глаза. Так всегда работает.</p>
+      </div>
+      <div class="result" id="puzzleDone">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <div><b>Яночка собрана.</b> По лицу видно, что экспедиция началась. Едем дальше.</div>
+      </div>
+      <div style="margin-top:20px;display:none" id="puzzleNext">
+        <button class="btn" data-next>Следующая остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 2: РАКУРС -->
+  <section class="screen" data-stop="2">
+    <div class="stage">
+      <div class="kicker">Остановка 2 · Шанхай, набережная</div>
+      <h2 id="l2q">Ракурс</h2>
+      <p class="lead" id="l2lead">Досье бюро: в тот вечер гид весь день фотографировал Яночку <b>так, как ей не нравилось</b>. Яночка отомстила одним кадром. Теперь проверим, чувствуешь ли ты ракурс.</p>
+      <div class="choices" id="l2choices"></div>
+      <div class="result" id="l2res"></div>
+      <div style="margin-top:20px;display:none" id="l2next">
+        <button class="btn" data-next>Следующая остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 3: ПРАВДА/БРЕД -->
+  <section class="screen" data-stop="3">
+    <div class="stage">
+      <div class="kicker">Остановка 3 · архивное бюро расследований</div>
+      <h2>Правда или бред</h2>
+      <p class="lead">Пять утверждений из вашего архива. Отвечаем оба — <b>правда</b> это или <b>бред</b>. Ответ знают только два человека на этом диване.</p>
+      <div class="q-progress" id="l3prog"></div>
+      <div class="statement" id="l3statement"></div>
+      <div class="tf">
+        <button class="btn" id="l3yes">Правда</button>
+        <button class="btn no" id="l3no">Бред</button>
+      </div>
+      <div class="result" id="l3res"></div>
+      <div style="margin-top:16px;display:none" id="l3cont">
+        <button class="btn ghost">Следующий вопрос
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+      <div style="margin-top:20px;display:none" id="l3next">
+        <button class="btn" data-next>Следующая остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 4: УМНОЕ ЛИЦО -->
+  <section class="screen" data-stop="4">
+    <div class="stage">
+      <div class="kicker">Остановка 4 · чрезвычайное происшествие</div>
+      <h2>Верни умное лицо</h2>
+      <p class="lead">Тревога в бюро: на одном из кадров гид запечатлён с <b>максимально тупым лицом</b>, а Яночка любит, когда он выглядит умным. Пять вопросов — пять шагов к восстановлению лица.</p>
+      <div class="smart">
+        <div>
+          <div class="face"><img src="assets/silly.jpg" alt="Лицо гида до восстановления" id="smartFace"></div>
+          <div class="meter" aria-label="Уровень ума"><i id="smartMeter"></i></div>
+          <p class="hint" id="smartHint">Уровень ума: 0 из 5</p>
+        </div>
+        <div>
+          <div class="q-tag" id="l4tag"></div>
+          <div class="statement" id="l4q"></div>
+          <div class="opts" id="l4opts"></div>
+          <div class="result" id="l4res"></div>
+          <div style="margin-top:16px;display:none" id="l4cont">
+            <button class="btn ghost">Следующий вопрос
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:20px;display:none" id="l4next">
+        <button class="btn" data-next>Следующая остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 5: НАКОРМИ -->
+  <section class="screen" data-stop="5">
+    <div class="stage">
+      <div class="kicker">Остановка 5 · кофейня, заказ задержан</div>
+      <h2>Накорми Яночку</h2>
+      <p class="lead">Ситуация знакомая: заказ опять <b>задержали</b>, а Яночка голодная и на столе №4. Перед тобой кладовая — собери в тарелку <b>все 6 блюд, которые ей можно</b>. Ошибёшься — увидишь, как выглядит «разозлился на всё вокруг».</p>
+      <div class="kitchen">
+        <div class="timer" aria-label="Таймер официанта"><i id="l5timer"></i></div>
+        <div class="pantry" id="pantry"></div>
+        <div class="plate" id="plate"><span class="empty-note">Тарелка пустая. Официант, где вы?</span></div>
+      </div>
+      <div class="result" id="l5res"></div>
+      <div style="margin-top:20px;display:none" id="l5next">
+        <button class="btn" data-next>Следующая остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- LEVEL 6: ОТКОПАЙ МАШИНУ -->
+  <section class="screen" data-stop="6">
+    <div class="stage">
+      <div class="kicker">Остановка 6 · Саранск, после Дубая</div>
+      <h2>Откопай машину</h2>
+      <p class="lead">Архивная хроника: Яночка прилетела из Дубая и обнаружила машину <b>под снегом</b>. Саранск не прощает тех, кто уезжает в тёплые страны. Расчищай — кликай по сугробам, пока не освободишь машину.</p>
+      <div class="dig">
+        <div class="car-scene">
+          <svg viewBox="0 0 120 56" fill="none" stroke="oklch(78% 0.13 80)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 40c0-8 8-14 18-16 6-8 14-12 22-12s16 4 22 12c10 2 18 8 18 16"/>
+            <path d="M8 40h104"/><circle cx="32" cy="44" r="7"/><circle cx="88" cy="44" r="7"/>
+            <path d="M44 24h32"/>
+          </svg>
+          <div class="snow" id="snow"></div>
+        </div>
+        <div class="dig-meter" aria-label="Прогресс расчистки"><i id="digMeter"></i></div>
+        <p class="hint" style="margin-top:8px" id="digHint">Сугробов осталось: 24</p>
+      </div>
+      <div class="result" id="l6res"></div>
+      <div style="margin-top:20px;display:none" id="l6next">
+        <button class="btn" data-next>Финальная остановка
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- FINALE -->
+  <section class="screen" data-stop="7">
+    <div class="finale">
+      <img src="assets/mirror.jpg" alt="Селфи в зеркало у Яночки дома">
+      <div class="panel">
+        <div class="kicker">Финальная остановка · зеркало</div>
+        <h2>Экспедиция окончена. Следующая — уже с билетами.</h2>
+        <div class="count" id="countdown" aria-label="Обратный отсчёт до вылета"></div>
+        <p class="lead" style="margin-bottom:8px">Маршрут следующей экспедиции: <b>3 дня сафари в африке</b> и <b>неделя Занзибара</b> 🤘</p>
+        <div class="badges" id="badges"></div>
+        <p class="final-note">
+          Спасибо, что прошла этот маршрут!
+          <span class="sig">— гид с восстановленным лицом</span>
+        </p>
+        <div style="margin-top:26px;display:flex;gap:14px;flex-wrap:wrap">
+          <button class="btn ghost" id="againBtn">Пройти ещё раз</button>
+          <button class="btn" id="bonusBtn">Бонусный уровень
+            <span style="font-size:11px;font-weight:600;opacity:.75">(доступен только для Яночки)</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- BONUS -->
+  <section class="screen" data-stop="8">
+    <div class="finale bonus">
+      <img src="assets/bonus.jpg" alt="Бонусный кадр из архива">
+      <div class="panel">
+        <div class="kicker">Бонусный уровень · только для Яночки</div>
+        <h2 class="letter"></h2>
+        <div style="margin-top:26px">
+          <button class="btn ghost" id="backBtn">Назад к финалу</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- angry overlay -->
+<div class="angry" id="angryOverlay" role="alertdialog" aria-label="Яночка разозлилась">
+  <figure>
+    <img src="assets/angry.jpg" alt="Яночка разозлилась на всё вокруг">
+    <figcaption>Так выглядит «разозлился на всё вокруг». Соберись, гид.</figcaption>
+    <button class="btn" id="angryClose" style="margin-top:18px">Понял, не повторять</button>
+  </figure>
+</div>
+
+<footer>
+  <span>Турбюро Александра · основано сегодня вечером</span>
+  <span>лицензия на организацию движа №001</span>
+</footer>
+
+<script>
+'use strict';
+/* ===== поправь дату вылета, если нужно ===== */
+const TRIP_DATE = '2027-01-16T09:00:00';
+
+const state = { stop: 0, score: 0 };
+const TOTAL_STOPS = 8;
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+const checkSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+const crossSVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+function addScore(n){ state.score += n; $('#score').textContent = state.score; }
+
+function renderRoute(){
+  const r = $('#route'); r.innerHTML = '';
+  for(let i=0;i<TOTAL_STOPS;i++){
+    const d = document.createElement('span');
+    d.className = 'stop' + (i < state.stop ? ' done' : i === state.stop ? ' now' : '');
+    r.appendChild(d);
+  }
+}
+
+function showScreen(n){
+  state.stop = n; renderRoute();
+  $$('.screen').forEach(s => s.classList.toggle('active', +s.dataset.stop === n));
+  window.scrollTo({top:0, behavior:'smooth'});
+  const fn = screenInit[n]; if(fn) fn();
+}
+
+$$('button[data-next]').forEach(b => b.addEventListener('click', () => showScreen(state.stop + 1)));
+$('#startBtn').addEventListener('click', () => showScreen(1));
+
+function result(el, ok, html){
+  el.className = 'result show' + (ok ? '' : ' bad');
+  el.innerHTML = (ok ? checkSVG : crossSVG) + '<div>' + html + '</div>';
+}
+
+/* ================= LEVEL 1 — puzzle (swap tiles) ================= */
+const screenInit = [];
+screenInit[1] = function(){
+  const grid = $('#puzzleGrid');
+  grid.innerHTML = '';
+  const N = 9;
+  let order = [];
+  // перемешиваем, гарантируем «не собрано»
+  do { order = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - .5); }
+  while (order.every((v,i) => v === i));
+  let sel = -1;
+  const tiles = [];
+  order.forEach((piece, pos) => {
+    const t = document.createElement('div');
+    t.className = 'tile';
+    const c = document.createElement('canvas');
+    c.width = 246; c.height = 246; // 739/3 x 739/3
+    const ctx = c.getContext('2d');
+    const img = new Image();
+    img.src = 'assets/puzzle.png';
+    t.appendChild(c);
+    const btn = document.createElement('button');
+    btn.setAttribute('aria-label', 'Кусок пазла ' + (pos+1));
+    t.appendChild(btn);
+    grid.appendChild(t);
+    tiles[pos] = {el:t, ctx, piece};
+    t.dataset.piece = piece;
+    btn.addEventListener('click', () => {
+      if(sel === -1){ sel = pos; t.classList.add('sel'); return; }
+      if(sel === pos){ sel = -1; t.classList.remove('sel'); return; }
+      const a = tiles[sel], b = tiles[pos];
+      [a.piece, b.piece] = [b.piece, a.piece];
+      tiles[sel].el.dataset.piece = tiles[sel].piece;
+      tiles[pos].el.dataset.piece = tiles[pos].piece;
+      tiles[sel].el.classList.remove('sel');
+      sel = -1;
+      drawAll();
+      if(tiles.every((x,i) => x.piece === i)){
+        addScore(1);
+        result($('#puzzleDone'), true, '<b>Яночка собрана.</b> По лицу видно, что экспедиция началась. Едем дальше.');
+        $('#puzzleNext').style.display = 'block';
+      }
+    });
+  });
+  let loaded = false;
+  function drawAll(){
+    if(!img.complete) return;
+    tiles.forEach(t => {
+      const sx = (t.piece % 3) * 739/3, sy = Math.floor(t.piece / 3) * 739/3;
+      t.ctx.clearRect(0,0,246,246);
+      t.ctx.drawImage(img, sx, sy, 739/3, 739/3, 0, 0, 246, 246);
+    });
+  }
+  const img = new Image();
+  img.onload = drawAll;
+  img.src = 'assets/puzzle.png';
+  // img выше в замыкании: переиспользуем
+  tiles.forEach(t => { /* перерисовка при загрузке */ });
+  drawAll();
+  $('#puzzleDone').classList.remove('show');
+  $('#puzzleNext').style.display = 'none';
+};
+
+/* ================= LEVEL 2 — ракурс ================= */
+screenInit[2] = function(){
+  const box = $('#l2choices'); const res = $('#l2res'); res.className='result'; res.innerHTML='';
+  $('#l2next').style.display = 'none';
+  const rounds = [
+    {q:'Какой кадр попадёт в избранное у Яночки?', correct:1},
+    {q:'А теперь честно: какой кадр выбрал бы гид?', correct:-1}
+  ];
+  let round = 0;
+  $('#l2q').textContent = 'Ракурс';
+  function renderRound(){
+    $('#l2lead').innerHTML = round === 0
+      ? 'Досье бюро: в тот вечер гид весь день фотографировал Яночку <b>так, как ей не нравилось</b>. Яночка отомстила одним кадром. Теперь проверим, чувствуешь ли ты ракурс.'
+      : 'Первый вопрос позади. Теперь роли меняются — честно, гид.';
+    $('#l2q').textContent = rounds[round].q;
+    box.innerHTML = '';
+    const cards = [
+      {img:'assets/shanghai-selfie.jpg', cap:'Кадр «месть Яночки»', sub:'ракурс, найденный после целого дня неудачных фото'},
+      {img:'assets/couple-selfie.jpg', cap:'Селфи вдвоём на набережной', sub:'Яночка довольная — это видно невооружённым глазом'}
+    ];
+    cards.forEach((c, i) => {
+      const b = document.createElement('button');
+      b.className = 'choice';
+      b.innerHTML = '<img src="' + c.img + '" alt="' + c.cap + '"><div class="cap">' + c.cap + '</div><div class="sub">' + c.sub + '</div>';
+      b.addEventListener('click', () => {
+        const good = rounds[round].correct === -1 ? true : i === rounds[round].correct;
+        b.classList.add(good ? 'correct' : 'wrong');
+        if(rounds[round].correct === -1){
+          addScore(1);
+          result(res, true, '<b>Принято.</b> У гида не бывает неудачных кадров — бывают кадры «со вкусом». Это засчитано.');
+          $('#l2next').style.display = 'block';
+          box.style.pointerEvents = 'none';
+        } else if(good){
+          addScore(1);
+          result(res, true, '<b>Верно.</b> Довольная Яночка в кадре — единственный критерий избранного. Урок усвоен.');
+          round++;
+          box.style.pointerEvents = 'none';
+          setTimeout(() => { res.className='result'; res.innerHTML=''; box.style.pointerEvents=''; renderRound(); }, 1600);
+        } else {
+          result(res, false, '<b>Мимо.</b> Этот кадр снят в отместку — помнишь, за что? Попробуй ещё раз.');
+        }
+      });
+      box.appendChild(b);
+    });
+  }
+  renderRound();
+};
+
+/* ================= LEVEL 3 — правда/бред ================= */
+screenInit[3] = function(){
+  const qs = [
+    {t:'«Вкусняшки, которые мы взяли той ночью в Шанхае, были вкусными»', a:false,
+     ok:'Конечно бред. Совсем не вкусные, и это зафиксировано в архиве бюро.',
+     no:'Архив бюро категоричен: невкусные. Попробуй ещё.'},
+    {t:'«После Дубая машина встретила хозяйку под снегом»', a:true,
+     ok:'Правда. Саранск так отомстил за тёплые страны.',
+     no:'Нет, это чистая правда — и видеохроника это подтверждает.',
+     media:{type:'video', src:'assets/car.mp4', cap:'Архивная хроника, операция «машина»:'}},
+    {t:'«Заказ в той кофейне принесли быстро и вовремя»', a:false,
+     ok:'Бред. Задержали так, что Яночка разозлилась на всё вокруг. Буквально на всё.',
+     no:'Увы, нет: задержали, и мир в тот момент был виноват весь.'},
+    {t:'«Яночка способна удержать две бутылки Циндао и при этом выглядеть довольной»', a:true,
+     ok:'Правда, задокументировано на Нанкинской улице поздним вечером.',
+     no:'Есть фотодоказательство. Это правда.',
+     media:{type:'img', src:'assets/beer.jpg', cap:'Фотодоказательство из архива:'}},
+    {t:'«Эту экскурсию организовала не Яночка»', a:true,
+     ok:'Правда. Впервые в истории бюро — и это победа.',
+     no:'Неверно: сегодня движ составлен не Яночкой. Это официально.'}
+  ];
+  let i = 0;
+  const prog = $('#l3prog'); prog.innerHTML = qs.map(()=>'<span></span>').join('');
+  const st = $('#l3statement'), res = $('#l3res');
+  res.className='result'; res.innerHTML=''; $('#l3next').style.display='none';
+  function render(){
+    st.textContent = qs[i].t;
+    $$('#l3prog span').forEach((s,k) => s.classList.toggle('on', k < i));
+    res.className='result'; res.innerHTML='';
+  }
+  function answer(v){
+    const good = v === qs[i].a;
+    const mediaHtml = qs[i].media ? mediaBlock(qs[i].media) : '';
+    if(good){
+      addScore(1);
+      result(res, true, '<b>Верно.</b> ' + qs[i].ok + mediaHtml);
+      $$('#l3prog span')[i].classList.add('on');
+      const hadMedia = !!qs[i].media;
+      i++;
+      if(i === qs.length){
+        $('#l3next').style.display = 'block';
+        st.textContent = 'Архив подтверждён полностью.';
+      } else if(hadMedia){
+        $('#l3cont').style.display = 'block';
+      } else {
+        setTimeout(render, 1800);
+      }
+    } else {
+      result(res, false, '<b>Не сходится с архивом.</b> ' + qs[i].no + mediaHtml);
+    }
+  }
+  function mediaBlock(m){
+    if(m.type === 'img') return '<img class="tf-media" src="' + m.src + '" alt="' + m.cap + '" loading="lazy"><span class="tf-cap">' + m.cap + '</span>';
+    return '<span class="tf-cap">' + m.cap + '</span><video class="tf-media" src="' + m.src + '" controls muted loop playsinline autoplay onerror="this.outerHTML=\'<span class=&quot;tf-cap&quot;>Архивная хроника засекречена: браузер видео не осилил, покажи её с телефона.</span>\'"></video>';
+  }
+  $('#l3yes').onclick = () => answer(true);
+  $('#l3no').onclick = () => answer(false);
+  $('#l3cont').style.display = 'none';
+  $('#l3cont button').onclick = () => { $('#l3cont').style.display = 'none'; render(); };
+  render();
+};
+
+/* ================= LEVEL 4 — умное лицо ================= */
+screenInit[4] = function(){
+  const qs = [
+    {tag:'English · Яночка — репетитор', q:'She ___ yoga every morning.', opts:['do','does','doing','did'], a:1,
+     note:'«She does yoga» — третье лицо, гид. Яночка гордится.'},
+    {tag:'English · глаголы', q:'Как звучит прошедшее время глагола «teach»?', opts:['teached','taught','teach-ed','teaching'], a:1,
+     note:'Taught. Неправильный глагол, правильная память.'},
+    {tag:'English · архив рилсов', q:"She doesn't ___ me.", opts:['love','loves','cooking for','does love'], a:0,
+     note:'«She doesn\'t love me» — грамматика восстановлена. А рилс с «she doesn\'t loves me» так и висит в архиве: друг бы так не поступил.'},
+    {tag:'Фитнес · коварный вопрос', q:'Что тяжелее: килограмм мышц или килограмм жира?', opts:['Мышцы','Жир','Одинаково','Зависит от Яночки'], a:2,
+     note:'Одинаково: килограмм — он и в спортзале килограмм.'},
+    {tag:'Горные лыжи', q:'Как новички учатся тормозить на горных лыжах?', opts:['Падением','«Плугом»','Криком «дорогу!»','Спросить у Яночки'], a:1,
+     note:'«Плуг» — классика. Крик «дорогу» тоже работает, но не засчитывается.'}
+  ];
+  let i = 0, smart = 0;
+  const tag=$('#l4tag'), qEl=$('#l4q'), opts=$('#l4opts'), res=$('#l4res');
+  const meter=$('#smartMeter'), hint=$('#smartHint'), face=$('#smartFace');
+  face.src='assets/silly.jpg';
+  res.className='result'; res.innerHTML=''; $('#l4next').style.display='none';
+  $('#l4cont').style.display='none';
+  $('#l4cont button').onclick = () => { $('#l4cont').style.display='none'; res.className='result'; res.innerHTML=''; render(); };
+  meter.style.width='0%'; hint.textContent='Уровень ума: 0 из 5';
+  function render(){
+    tag.textContent = qs[i].tag;
+    qEl.textContent = qs[i].q;
+    opts.innerHTML = '';
+    qs[i].opts.forEach((o,k) => {
+      const b=document.createElement('button');
+      b.className='opt'; b.textContent=o;
+      b.addEventListener('click', () => {
+        if(k === qs[i].a){
+          b.classList.add('done');
+          addScore(1);
+          smart++;
+          meter.style.width = (smart/5*100) + '%';
+          hint.textContent = 'Уровень ума: ' + smart + ' из 5';
+          result(res, true, '<b>+1 к уму.</b> ' + qs[i].note);
+          i++;
+          if(i === qs.length){
+            face.src='assets/shanghai-selfie.jpg';
+            hint.textContent='Уровень ума: 5 из 5 — лицо восстановлено';
+            result(res, true, '<b>Лицо восстановлено.</b> Яночка может смотреть на гида без боли. Происшествие закрыто.');
+            $('#l4next').style.display='block';
+            opts.innerHTML=''; qEl.textContent='Все пять вопросов — позади.';
+          } else {
+            $('#l4cont').style.display = 'block';
+          }
+        } else {
+          b.classList.add('hit');
+          result(res, false, '<b>Лицо всё ещё тупое.</b> Попробуй ещё раз — ум не выдаётся с первого раза.');
+        }
+      });
+      opts.appendChild(b);
+    });
+  }
+  render();
+};
+
+/* ================= LEVEL 5 — накорми Яночку ================= */
+screenInit[5] = function(){
+  const dishes = [
+    {n:'Рис на воде', ok:true}, {n:'Нежирный куриный бульон', ok:true},
+    {n:'Сухарики из белого хлеба', ok:true}, {n:'Печёное яблоко', ok:true},
+    {n:'Слабый чай', ok:true}, {n:'Отварная индейка', ok:true},
+    {n:'Пиво Циндао', ok:false}, {n:'Жареный чебурек', ok:false},
+    {n:'Молочный коктейль', ok:false}, {n:'Шаверма с непонятным соусом', ok:false}
+  ];
+  const pantry = $('#pantry'), plate = $('#plate'), res = $('#l5res');
+  res.className='result'; res.innerHTML=''; $('#l5next').style.display='none';
+  pantry.innerHTML=''; plate.innerHTML='<span class="empty-note">Тарелка пустая. Официант, где вы?</span>';
+  plate.classList.remove('full');
+  let collected = 0;
+  const order = dishes.slice().sort(()=>Math.random()-.5);
+  order.forEach(d => {
+    const b=document.createElement('button');
+    b.className='chip'; b.textContent=d.n; b.dataset.ok=d.ok ? '1':'0';
+    b.addEventListener('click', () => {
+      if(d.ok){
+        b.classList.add('ok');
+        collected++;
+        const it=document.createElement('span');
+        it.className='item'; it.textContent=d.n;
+        const note=plate.querySelector('.empty-note');
+        if(note) note.remove();
+        plate.appendChild(it);
+        if(collected === 6){
+          addScore(2);
+          plate.classList.add('full');
+          result(res, true, '<b>Яночка накормлена по всем нормам стола №4.</b> Быстрее, чем в той кофейне. Яночка спокойна, мир спасён.');
+          $('#l5next').style.display='block';
+        }
+      } else {
+        b.classList.add('bad');
+        $('#angryOverlay').classList.add('show');
+      }
+    });
+    pantry.appendChild(b);
+  });
+  // мягкий таймер-отсылка: просто убывающая полоса, без наказаний
+  const t = $('#l5timer'); t.style.width='100%'; let left=45;
+  const iv = setInterval(() => {
+    left--; if(left<=0 || collected===6){ clearInterval(iv); t.style.width = collected===6 ? '100%' : '0%'; return; }
+    t.style.width = (left/45*100)+'%';
+  }, 1000);
+};
+$('#angryClose').addEventListener('click', () => $('#angryOverlay').classList.remove('show'));
+$('#angryOverlay').addEventListener('click', (e) => { if(e.target.id==='angryOverlay') e.target.classList.remove('show'); });
+document.addEventListener('keydown', (e) => { if(e.key==='Escape') $('#angryOverlay').classList.remove('show'); });
+
+/* ================= LEVEL 6 — откопай машину ================= */
+screenInit[6] = function(){
+  const snow=$('#snow'), meter=$('#digMeter'), hint=$('#digHint'), res=$('#l6res');
+  res.className='result'; res.innerHTML=''; $('#l6next').style.display='none';
+  snow.innerHTML=''; meter.style.width='0%';
+  const flakes=24; let left=flakes;
+  const flakeSVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 3v18M4 7l16 10M20 7 4 17M7 5l2 3M17 5l-2 3M7 19l2-3M17 19l-2-3"/></svg>';
+  hint.textContent='Сугробов осталось: ' + left;
+  for(let i=0;i<flakes;i++){
+    const b=document.createElement('button');
+    b.className='flake'; b.setAttribute('aria-label','Разгрести сугроб');
+    b.innerHTML=flakeSVG;
+    b.addEventListener('click', () => {
+      if(b.classList.contains('gone')) return;
+      b.classList.add('gone');
+      left--;
+      meter.style.width=((flakes-left)/flakes*100)+'%';
+      hint.textContent='Сугробов осталось: ' + left;
+      if(left===0){
+        addScore(2);
+        result(res, true, '<b>Машина освобождена.</b> Яночка может ехать. Саранск проиграл этот раунд.');
+        $('#l6next').style.display='block';
+      }
+    });
+    snow.appendChild(b);
+  }
+};
+
+/* ================= FINALE ================= */
+const BADGES=[
+  'Яночка собрана по частям',
+  'Ракурс усвоен',
+  'Архив подтверждён',
+  'Умное лицо восстановлено',
+  'Яночка накормлена (стол №4)',
+  'Машина откопана'
+];
+function tickCountdown(){
+  const el=$('#countdown');
+  const end=new Date(TRIP_DATE).getTime();
+  let diff=Math.max(0,end-Date.now());
+  const d=Math.floor(diff/86400000); diff-=d*86400000;
+  const h=Math.floor(diff/3600000); diff-=h*3600000;
+  const m=Math.floor(diff/60000); diff-=m*60000;
+  const s=Math.floor(diff/1000);
+  el.innerHTML=[['дней',d],['часов',h],['минут',m],['секунд',s]].map(([l,n]) =>
+    '<div class="cell"><div class="n">'+n+'</div><div class="l">'+l+'</div></div>').join('');
+}
+let cdIv=null;
+screenInit[7]=function(){
+  const bd=$('#badges');
+  bd.innerHTML=BADGES.map(b=>'<span class="badge">'+checkSVG+b+'</span>').join('');
+  tickCountdown();
+  if(cdIv) clearInterval(cdIv);
+  cdIv=setInterval(tickCountdown,1000);
+};
+$('#againBtn').addEventListener('click',()=>showScreen(1));
+$('#bonusBtn').addEventListener('click',()=>showScreen(8));
+$('#backBtn').addEventListener('click',()=>showScreen(7));
+
+renderRoute();
+</script>
+</body>
+</html>
